@@ -100,6 +100,24 @@ describe("config schema", () => {
     expect(channelProps?.accessToken).toBeTruthy();
   });
 
+  it("accepts agent config with environment field", () => {
+    const res = buildConfigSchema();
+    const schema = res.schema as { properties?: Record<string, unknown> };
+    const agentsNode = schema.properties?.agents as Record<string, unknown> | undefined;
+    const agentsProps = agentsNode?.properties as Record<string, unknown> | undefined;
+    const listNode = agentsProps?.list as Record<string, unknown> | undefined;
+    const listItems = listNode?.items as Record<string, unknown> | undefined;
+    const listItemProps = listItems?.properties as Record<string, unknown> | undefined;
+
+    // Should have environment property
+    expect(listItemProps?.environment).toBeTruthy();
+
+    // Environment should be object with string values
+    const envNode = listItemProps?.environment as Record<string, unknown> | undefined;
+    expect(envNode?.type).toBe("object");
+    expect(envNode?.additionalProperties).toEqual({ type: "string" });
+  });
+
   it("adds heartbeat target hints with dynamic channels", () => {
     const res = buildConfigSchema({
       channels: [
