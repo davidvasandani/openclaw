@@ -7,6 +7,7 @@ import { isTruthyEnvValue } from "../infra/env.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { getProcessSupervisor } from "../process/supervisor/index.js";
 import { resolveAgentConfig, resolveSessionAgentIds } from "./agent-scope.js";
+import { validateHostEnv } from "./bash-tools.exec-runtime.js";
 import { makeBootstrapWarn, resolveBootstrapContextForRun } from "./bootstrap-files.js";
 import { resolveCliBackendConfig } from "./cli-backends.js";
 import {
@@ -226,6 +227,8 @@ export async function runCliAgent(params: {
         if (sessionAgentId && params.config) {
           const agentConfig = resolveAgentConfig(params.config, sessionAgentId);
           if (agentConfig?.environment) {
+            // Validate agent environment before merging (prevents injection of dangerous vars)
+            validateHostEnv(agentConfig.environment);
             agentEnv = agentConfig.environment;
           }
         }
