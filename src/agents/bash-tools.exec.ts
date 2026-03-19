@@ -356,7 +356,20 @@ export function createExecTool(
         workdir = resolveWorkdir(rawWorkdir, warnings);
       }
 
-      const baseEnv = coerceEnv(process.env);
+      // Resolve agent environment from config (non-sandbox mode only)
+      let agentEnv: Record<string, string> = {};
+      if (!sandbox && agentId && defaults?.config) {
+        const { resolveAgentConfig } = await import("./agent-scope.js");
+        const agentConfig = resolveAgentConfig(defaults.config, agentId);
+        if (agentConfig?.environment) {
+          // Validate agent environment before using it
+          validateHostEnv(agentConfig.environment);
+          agentEnv = agentConfig.environment;
+        }
+      }
+
+      // Build base environment: process.env + agent environment
+      const baseEnv = { ...coerceEnv(process.env), ...agentEnv };
 
       // Logic: Sandbox gets raw env. Host (gateway/node) must pass validation.
       // We validate BEFORE merging to prevent any dangerous vars from entering the stream.
@@ -364,6 +377,7 @@ export function createExecTool(
         validateHostEnv(params.env);
       }
 
+      // Merge order: process.env < agent environment < tool-call env
       const mergedEnv = params.env ? { ...baseEnv, ...params.env } : baseEnv;
 
       const env = sandbox

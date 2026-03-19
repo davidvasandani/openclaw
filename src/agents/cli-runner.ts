@@ -6,7 +6,7 @@ import { shouldLogVerbose } from "../globals.js";
 import { isTruthyEnvValue } from "../infra/env.js";
 import { createSubsystemLogger } from "../logging/subsystem.js";
 import { getProcessSupervisor } from "../process/supervisor/index.js";
-import { resolveSessionAgentIds } from "./agent-scope.js";
+import { resolveAgentConfig, resolveSessionAgentIds } from "./agent-scope.js";
 import { makeBootstrapWarn, resolveBootstrapContextForRun } from "./bootstrap-files.js";
 import { resolveCliBackendConfig } from "./cli-backends.js";
 import {
@@ -221,7 +221,16 @@ export async function runCliAgent(params: {
       }
 
       const env = (() => {
-        const next = { ...process.env, ...backend.env };
+        // Inject agent environment for non-sandbox CLI runs
+        let agentEnv: Record<string, string> = {};
+        if (sessionAgentId && params.config) {
+          const agentConfig = resolveAgentConfig(params.config, sessionAgentId);
+          if (agentConfig?.environment) {
+            agentEnv = agentConfig.environment;
+          }
+        }
+        // Merge order: process.env < agent environment < backend.env
+        const next = { ...process.env, ...agentEnv, ...backend.env };
         for (const key of backend.clearEnv ?? []) {
           delete next[key];
         }
