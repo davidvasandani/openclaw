@@ -37,6 +37,7 @@ type ResolvedAgentConfig = {
   subagents?: AgentEntry["subagents"];
   sandbox?: AgentEntry["sandbox"];
   tools?: AgentEntry["tools"];
+  environment?: AgentEntry["environment"];
 };
 
 let defaultAgentWarned = false;
@@ -139,6 +140,7 @@ export function resolveAgentConfig(
     subagents: typeof entry.subagents === "object" && entry.subagents ? entry.subagents : undefined,
     sandbox: entry.sandbox,
     tools: entry.tools,
+    environment: entry.environment,
   };
 }
 

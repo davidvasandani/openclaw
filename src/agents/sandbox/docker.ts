@@ -380,13 +380,22 @@ async function createSandboxContainer(params: {
   agentWorkspaceDir: string;
   scopeKey: string;
   configHash?: string;
+  agentEnvironment?: Record<string, string>;
 }) {
   const { name, cfg, workspaceDir, scopeKey } = params;
   await ensureDockerImage(cfg.image);
 
+  // Merge process env + agent env + cfg env (later takes precedence)
+  const mergedEnv = {
+    ...process.env,
+    ...(params.agentEnvironment ?? {}),
+    ...(cfg.env ?? {}),
+  };
+  const cfgWithMergedEnv = { ...cfg, env: mergedEnv };
+
   const args = buildSandboxCreateArgs({
     name,
-    cfg,
+    cfg: cfgWithMergedEnv,
     scopeKey,
     configHash: params.configHash,
     includeBinds: false,
@@ -434,6 +443,7 @@ export async function ensureSandboxContainer(params: {
   workspaceDir: string;
   agentWorkspaceDir: string;
   cfg: SandboxConfig;
+  agentEnvironment?: Record<string, string>;
 }) {
   const scopeKey = resolveSandboxScopeKey(params.cfg.scope, params.sessionKey);
   const slug = params.cfg.scope === "shared" ? "shared" : slugifySessionKey(scopeKey);
@@ -491,6 +501,7 @@ export async function ensureSandboxContainer(params: {
       agentWorkspaceDir: params.agentWorkspaceDir,
       scopeKey,
       configHash: expectedHash,
+      agentEnvironment: params.agentEnvironment,
     });
   } else if (!running) {
     await execDocker(["start", containerName]);
